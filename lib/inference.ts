@@ -97,6 +97,24 @@ function toRetinalAnalysis(
   }
 }
 
+// Free Render instances sleep when idle and take up to a minute to wake. Pinging /health
+// when a clinician starts an examination wakes the server before the images are submitted.
+// Never throws, and a failure only means the first screening may be slower.
+const WAKE_TIMEOUT_MS = 90_000
+
+export async function wakeInferenceServer() {
+  const baseUrl = (process.env.INFERENCE_SERVER_URL || DEFAULT_SERVER_URL).replace(/\/+$/, '')
+  try {
+    await fetch(`${baseUrl}/health`, {
+      signal: AbortSignal.timeout(WAKE_TIMEOUT_MS),
+      cache: 'no-store',
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'unknown error'
+    console.warn(`Waking the inference server at ${baseUrl} failed: ${message}`)
+  }
+}
+
 // Never throws: any failure returns an inconclusive result flagged as failed, so it can be retried.
 export async function screenRetinalImage(
   image: ArrayBuffer,
