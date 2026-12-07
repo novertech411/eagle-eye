@@ -9,7 +9,7 @@ import {
 import { DEFAULT_DISEASE, isScreeningDisease } from '@/lib/diseases'
 import { inferenceModel, screenRetinalImage } from '@/lib/inference'
 import { getExamination, latestImage, type ExaminationDetails } from '@/lib/supabase/queries'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestUser } from '@/lib/supabase/server'
 import type { Json, EyeLabel, RetinalImage, ScreeningDisease } from '@/lib/supabase/types'
 
 export const maxDuration = 300
@@ -80,9 +80,7 @@ export async function POST(request: Request) {
 
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await getRequestUser(supabase)
     if (!user) return json(401, { error: 'Not signed in' })
 
     // Row-level security means another user's examination simply isn't found.

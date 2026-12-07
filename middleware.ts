@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-const PROTECTED_PATHS = ['/dashboard', '/examination', '/results', '/history', '/settings']
+const PROTECTED_PATHS = ['/dashboard', '/examination', '/results', '/history', '/settings', '/welcome']
 
 function isProtected(pathname: string) {
   return PROTECTED_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))

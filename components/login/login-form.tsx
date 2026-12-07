@@ -7,6 +7,7 @@ import { CheckCircle2, CircleAlert, Eye, EyeOff, Loader2, Lock, Mail, User } fro
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PROFILE_LIMITS, validateProfile } from '@/lib/profile'
 import { createClient } from '@/lib/supabase/client'
 
 type Mode = 'signin' | 'signup'
@@ -37,6 +38,7 @@ export function LoginForm() {
   const router = useRouter()
   const [mode, setMode] = useState<Mode>('signin')
   const [name, setName] = useState('')
+  const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -69,6 +71,17 @@ export function LoginForm() {
   }
 
   function signUp() {
+    const profile = validateProfile({
+      full_name: name,
+      display_name: displayName,
+      job_title: null,
+      clinic_name: null,
+      phone: null,
+    })
+    if ('errors' in profile) {
+      setMessage({ kind: 'error', text: Object.values(profile.errors).join(' ') })
+      return
+    }
     if (password !== confirmPassword) {
       setMessage({ kind: 'error', text: 'Passwords do not match.' })
       return
@@ -77,7 +90,7 @@ export function LoginForm() {
       const { data, error } = await createClient().auth.signUp({
         email,
         password,
-        options: { data: { name: name.trim() } },
+        options: { data: { full_name: profile.value.full_name, display_name: profile.value.display_name } },
       })
       if (error) {
         setMessage({ kind: 'error', text: errorMessage(error) })
@@ -131,21 +144,39 @@ export function LoginForm() {
       }}
     >
       {isSignUp ? (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="name">Name</Label>
-          <div className="relative">
-            <User className={iconClass} aria-hidden="true" />
-            <Input
-              id="name"
-              required
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Enter your full name"
-              className={inputClass}
-            />
+        <>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="name">Full name</Label>
+            <div className="relative">
+              <User className={iconClass} aria-hidden="true" />
+              <Input
+                id="name"
+                required
+                maxLength={PROFILE_LIMITS.full_name}
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Enter your full name"
+                className={inputClass}
+              />
+            </div>
           </div>
-        </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="display-name">Display name (optional)</Label>
+            <Input
+              id="display-name"
+              autoComplete="nickname"
+              maxLength={PROFILE_LIMITS.display_name}
+              aria-describedby="display-name-hint"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              className="h-12 rounded-xl bg-white"
+            />
+            <p id="display-name-hint" className="text-sm text-muted-foreground">
+              Shown in the app. Defaults to your first name.
+            </p>
+          </div>
+        </>
       ) : null}
 
       <div className="flex flex-col gap-2">

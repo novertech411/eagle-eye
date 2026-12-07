@@ -6,6 +6,9 @@ export const ANALYSIS_FAILED_NOTE =
 export type ImageQuality = 'suitable' | 'insufficient'
 
 export interface RetinalAnalysis {
+  risk_score?: number
+  threshold?: number
+  quality_issues?: string[]
   risk_level: RiskLevel
   confidence: number | null
   cdr_estimate: string | null

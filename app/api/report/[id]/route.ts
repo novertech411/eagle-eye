@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server'
 import { parseStoredAnalysis } from '@/lib/ai-result'
 import { formatIsoDate } from '@/lib/format'
 import { renderReportPdf, type ReportEye } from '@/lib/pdf/report-template'
+import { selectProfile } from '@/lib/supabase/profile'
 import { getExamination, latestImage } from '@/lib/supabase/queries'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestUser } from '@/lib/supabase/server'
 import type { EyeLabel, RetinalImage } from '@/lib/supabase/types'
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
@@ -46,9 +47,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await getRequestUser(supabase)
     if (!user) return jsonError(401, 'Not signed in')
 
     const examination = await getExamination(id)
@@ -65,13 +64,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       (['right', 'left'] as const).map((eye) => loadEye(supabase, eye, latestImage(images, eye))),
     )
 
+    const profile = await selectProfile(supabase, user.id).catch(() => null)
     const reportDate = result?.finalized_at ?? new Date().toISOString()
     const pdf = await renderReportPdf({
       reportId: id.slice(0, 8),
       examinationDate: examination.created_at,
       reportDate,
       // The requester is the examination's creator, because of the ownership check above.
-      examiner: user.user_metadata?.full_name ?? user.email ?? '—',
+      examiner: profile?.full_name.trim() || user.email || '—',
       patient,
       symptoms: examination.symptoms,
       eyes,

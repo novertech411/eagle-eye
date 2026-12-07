@@ -53,3 +53,5 @@ export interface ScreeningResult {
   finalized_by: string | null
   created_at: string | null
 }
+
+export type { Profile } from '@/lib/profile'

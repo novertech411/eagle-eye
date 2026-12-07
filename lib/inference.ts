@@ -86,6 +86,9 @@ function toRetinalAnalysis(
 
   return {
     risk_level: risk,
+    risk_score: score,
+    threshold,
+    quality_issues: response.quality.issues,
     // Probability of the predicted outcome, so a confident low-risk result doesn't read as "5%".
     confidence: forcedInconclusive ? null : refer ? score / 100 : 1 - score / 100,
     cdr_estimate: null,

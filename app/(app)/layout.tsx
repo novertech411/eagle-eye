@@ -1,18 +1,21 @@
 import { MobileNav, Sidebar } from '@/components/app-shell/nav'
 import { TopNav } from '@/components/app-shell/top-nav'
-import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { clinicNameFor, displayNameFor, isProfileComplete } from '@/lib/profile'
+import { getProfile, getProfileUser } from '@/lib/supabase/profile'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  const fullName = user?.user_metadata.full_name
-  const name = typeof fullName === 'string' ? fullName.trim() : ''
-  const email = user?.email ?? ''
+  const user = await getProfileUser()
+  if (!user) redirect('/')
+  const profile = await getProfile()
+  if (!isProfileComplete(profile)) redirect('/welcome')
+
+  const email = user.email ?? ''
 
   return (
     <div className="clinic-shell clinic-theme min-h-dvh">
-      <Sidebar name={name} email={email} />
-      <TopNav />
+      <Sidebar name={displayNameFor(profile, email)} email={email} />
+      <TopNav clinicName={clinicNameFor(profile)} />
       <main className="clinic-main">
         <div className="clinic-content">{children}</div>
       </main>

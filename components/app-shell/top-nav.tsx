@@ -6,7 +6,7 @@ import { Search } from 'lucide-react'
 import { BrandMark } from '@/components/brand'
 import { isActive, navItems } from './nav'
 
-export function TopNav() {
+export function TopNav({ clinicName }: { clinicName: string }) {
   const pathname = usePathname()
   const router = useRouter()
   const focusRequested = useRef(false)
@@ -58,7 +58,7 @@ export function TopNav() {
     <header className="clinic-top-bar">
       <BrandMark className="md:hidden" />
       <nav aria-label="Breadcrumb" className="clinic-breadcrumb">
-        <span>Eagle Lense</span>
+        <span>{clinicName}</span>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{section}</span>
       </nav>
